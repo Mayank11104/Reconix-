@@ -37,11 +37,12 @@ pnpm-debug.log*
 .env.*
 !.env.example
 !**/.env.example
-
+*.pdf
 # ── Databases ─────────────────────────────────────────────────
 *.db
 *.sqlite
 *.sqlite3
+content/
 
 # ── Logs ──────────────────────────────────────────────────────
 *.log
