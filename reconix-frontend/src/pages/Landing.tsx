@@ -32,6 +32,8 @@ import '@fontsource/plus-jakarta-sans/700.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
+import LoginModal from '../components/auth/LoginModal';
+import SignupModal from '../components/auth/SignupModal'; // next we build this
 
 // ─── Design Tokens ─────────────────────────────────────────────────────────
 const C = {
@@ -210,6 +212,8 @@ const Landing = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [signupOpen, setSignupOpen] = useState(false);
 
   useEffect(() => {
     const unsub = scrollY.on('change', (v) => setScrolled(v > 40));
@@ -229,6 +233,8 @@ const Landing = () => {
         scrolled={scrolled}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
+        onLoginClick={() => setLoginOpen(true)}    
+        onSignupClick={() => setSignupOpen(true)} 
       />
       <HeroSection />
       <ProblemSection />
@@ -238,6 +244,22 @@ const Landing = () => {
       <StatsSection />
       <CTASection />
       <Footer />
+       <LoginModal
+        isOpen={loginOpen}
+        onClose={() => setLoginOpen(false)}
+        onSwitchToSignup={() => {
+          setLoginOpen(false);
+          setSignupOpen(true);
+        }}
+      />
+      <SignupModal
+        isOpen={signupOpen}
+        onClose={() => setSignupOpen(false)}
+        onSwitchToLogin={() => {
+          setSignupOpen(false);
+          setLoginOpen(true);
+        }}
+      />
     </div>
   );
 };
@@ -249,10 +271,14 @@ const Navbar = ({
   scrolled,
   mobileMenuOpen,
   setMobileMenuOpen,
+  onLoginClick,    
+  onSignupClick, 
 }: {
   scrolled: boolean;
   mobileMenuOpen: boolean;
   setMobileMenuOpen: (v: boolean) => void;
+   onLoginClick: () => void;
+  onSignupClick: () => void;
 }) => (
   <motion.nav
     initial={{ y: -20, opacity: 0 }}
@@ -302,6 +328,7 @@ const Navbar = ({
       {/* CTA Buttons */}
       <div className="hidden md:flex items-center gap-3">
         <motion.button
+        onClick={onLoginClick}
           whileHover={{ color: C.indigo }}
           className="text-sm font-semibold px-4 py-2 rounded-lg"
           style={{ color: C.dark, background: 'none', border: 'none', cursor: 'pointer' }}
@@ -309,6 +336,7 @@ const Navbar = ({
           Log in
         </motion.button>
         <motion.button
+        onClick={onSignupClick}
           whileHover={{ backgroundColor: C.indigoDark, scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           className="text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2"
@@ -349,6 +377,7 @@ const Navbar = ({
             </button>
           ))}
           <button
+          onClick={onSignupClick}
             className="text-sm font-semibold px-4 py-3 rounded-xl"
             style={{ backgroundColor: C.indigo, color: C.white, border: 'none', cursor: 'pointer' }}
           >
