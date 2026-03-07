@@ -33,7 +33,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import LoginModal from '../components/auth/LoginModal';
-import SignupModal from '../components/auth/SignupModal'; // next we build this
+import SignupModal from '../components/auth/SignupModal';
 
 // ─── Design Tokens ─────────────────────────────────────────────────────────
 const C = {
@@ -102,7 +102,7 @@ const scrollTo = (id: string) => {
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
-// ─── Animated Text — splits into words, each animates in ──────────────────
+// ─── Animated Text ─────────────────────────────────────────────────────────
 const AnimatedText = ({
   text,
   className = '',
@@ -136,7 +136,7 @@ const AnimatedText = ({
   );
 };
 
-// ─── Tilt Card — mouse-tracked 3D tilt using useMotionValue ───────────────
+// ─── Tilt Card ─────────────────────────────────────────────────────────────
 const TiltCard = ({
   children,
   className = '',
@@ -220,6 +220,12 @@ const Landing = () => {
     return () => unsub();
   }, [scrollY]);
 
+  useEffect(() => {
+    const handler = () => setSignupOpen(true);
+    document.addEventListener('open-signup', handler);
+    return () => document.removeEventListener('open-signup', handler);
+  }, []);
+
   return (
     <div
       style={{
@@ -233,8 +239,8 @@ const Landing = () => {
         scrolled={scrolled}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onLoginClick={() => setLoginOpen(true)}    
-        onSignupClick={() => setSignupOpen(true)} 
+        onLoginClick={() => setLoginOpen(true)}
+        onSignupClick={() => setSignupOpen(true)}
       />
       <HeroSection />
       <ProblemSection />
@@ -244,7 +250,7 @@ const Landing = () => {
       <StatsSection />
       <CTASection />
       <Footer />
-       <LoginModal
+      <LoginModal
         isOpen={loginOpen}
         onClose={() => setLoginOpen(false)}
         onSwitchToSignup={() => {
@@ -271,13 +277,13 @@ const Navbar = ({
   scrolled,
   mobileMenuOpen,
   setMobileMenuOpen,
-  onLoginClick,    
-  onSignupClick, 
+  onLoginClick,
+  onSignupClick,
 }: {
   scrolled: boolean;
   mobileMenuOpen: boolean;
   setMobileMenuOpen: (v: boolean) => void;
-   onLoginClick: () => void;
+  onLoginClick: () => void;
   onSignupClick: () => void;
 }) => (
   <motion.nav
@@ -286,21 +292,28 @@ const Navbar = ({
     transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
     className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
     style={{
-      backgroundColor: scrolled ? 'rgba(255,255,255,0.88)' : 'transparent',
-      backdropFilter: scrolled ? 'blur(14px)' : 'none',
+      backgroundColor: scrolled ? 'rgba(255,255,255,0.92)' : 'transparent',
+      backdropFilter: scrolled ? 'blur(16px)' : 'none',
       borderBottom: scrolled ? '1px solid rgba(0,0,0,0.07)' : 'none',
+      boxShadow: scrolled ? '0 2px 20px rgba(0,0,0,0.06)' : 'none',
     }}
   >
-    <div className="max-w-7xl mx-auto px-6 md:px-12 h-16 flex items-center justify-between">
+    <div className="max-w-7xl mx-auto px-6 md:px-12 lg:px-24 h-16 flex items-center justify-between">
       {/* Logo */}
-      <div className="flex items-center gap-2 cursor-pointer" onClick={() => scrollTo('hero')}>
+      <div
+        className="flex items-center gap-2.5 cursor-pointer"
+        onClick={() => scrollTo('hero')}
+      >
         <div
           className="w-8 h-8 rounded-lg flex items-center justify-center"
           style={{ backgroundColor: C.indigo }}
         >
           <GitMerge size={16} color={C.white} />
         </div>
-        <span className="font-bold text-lg" style={{ color: C.dark }}>
+        <span
+          className="font-bold text-lg tracking-tight"
+          style={{ color: C.dark }}
+        >
           Reconix
         </span>
       </div>
@@ -316,7 +329,12 @@ const Navbar = ({
             key={item.label}
             onClick={() => scrollTo(item.id)}
             className="text-sm font-medium transition-colors duration-200"
-            style={{ color: C.muted, background: 'none', border: 'none', cursor: 'pointer' }}
+            style={{
+              color: C.muted,
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+            }}
             onMouseEnter={(e) => (e.currentTarget.style.color = C.indigo)}
             onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
           >
@@ -326,21 +344,27 @@ const Navbar = ({
       </div>
 
       {/* CTA Buttons */}
-      <div className="hidden md:flex items-center gap-3">
+      <div className="hidden md:flex items-center gap-2">
         <motion.button
-        onClick={onLoginClick}
-          whileHover={{ color: C.indigo }}
-          className="text-sm font-semibold px-4 py-2 rounded-lg"
+          onClick={onLoginClick}
+          whileHover={{ color: C.indigo, backgroundColor: 'rgba(92,71,245,0.06)' }}
+          whileTap={{ scale: 0.97 }}
+          className="text-sm font-semibold px-4 py-2 rounded-lg transition-colors duration-200"
           style={{ color: C.dark, background: 'none', border: 'none', cursor: 'pointer' }}
         >
           Log in
         </motion.button>
         <motion.button
-        onClick={onSignupClick}
-          whileHover={{ backgroundColor: C.indigoDark, scale: 1.02 }}
+          onClick={onSignupClick}
+          whileHover={{ backgroundColor: C.indigoDark, y: -1, boxShadow: '0 6px 20px rgba(92,71,245,0.3)' }}
           whileTap={{ scale: 0.97 }}
-          className="text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2"
-          style={{ backgroundColor: C.indigo, color: C.white, border: 'none', cursor: 'pointer' }}
+          className="text-sm font-semibold px-5 py-2 rounded-lg flex items-center gap-2"
+          style={{
+            backgroundColor: C.indigo,
+            color: C.white,
+            border: 'none',
+            cursor: 'pointer',
+          }}
         >
           Get Started <ArrowRight size={14} />
         </motion.button>
@@ -348,8 +372,8 @@ const Navbar = ({
 
       {/* Mobile Toggle */}
       <button
-        className="md:hidden p-2"
-        style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+        className="md:hidden p-2 rounded-lg"
+        style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.dark }}
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
       >
         {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -364,22 +388,38 @@ const Navbar = ({
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: 0.3 }}
-          className="md:hidden px-6 pb-5 flex flex-col gap-4"
-          style={{ backgroundColor: 'rgba(255,255,255,0.96)' }}
+          className="md:hidden px-6 pb-6 flex flex-col gap-1"
+          style={{ backgroundColor: 'rgba(255,255,255,0.98)', borderTop: '1px solid rgba(0,0,0,0.06)' }}
         >
-          {['Features', 'How it Works', 'Match Status'].map((item) => (
+          {[
+            { label: 'Features', id: 'features' },
+            { label: 'How it Works', id: 'how-it-works' },
+            { label: 'Match Status', id: 'match-status' },
+          ].map((item) => (
             <button
-              key={item}
-              className="text-sm font-medium py-2 text-left"
+              key={item.label}
+              onClick={() => {
+                scrollTo(item.id);
+                setMobileMenuOpen(false);
+              }}
+              className="text-sm font-medium py-3 text-left rounded-lg px-2 transition-colors duration-150"
               style={{ color: C.muted, background: 'none', border: 'none', cursor: 'pointer' }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = C.indigo)}
+              onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
             >
-              {item}
+              {item.label}
             </button>
           ))}
+          <div className="h-px my-2" style={{ backgroundColor: 'rgba(0,0,0,0.06)' }} />
           <button
-          onClick={onSignupClick}
-            className="text-sm font-semibold px-4 py-3 rounded-xl"
-            style={{ backgroundColor: C.indigo, color: C.white, border: 'none', cursor: 'pointer' }}
+            onClick={onSignupClick}
+            className="text-sm font-semibold px-4 py-3 rounded-xl mt-1"
+            style={{
+              backgroundColor: C.indigo,
+              color: C.white,
+              border: 'none',
+              cursor: 'pointer',
+            }}
           >
             Get Started
           </button>
@@ -394,9 +434,11 @@ const Navbar = ({
 // ══════════════════════════════════════════════════════════════════════════
 const HeroSection = () => {
   const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start start', 'end start'],
+  });
 
-  // Parallax transforms using useTransform
   const heroY = useTransform(scrollYProgress, [0, 1], [0, 120]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
   const visualScale = useTransform(scrollYProgress, [0, 1], [1, 0.92]);
@@ -408,7 +450,6 @@ const HeroSection = () => {
       id="hero"
       className="pt-32 pb-20 px-6 md:px-12 lg:px-24 max-w-7xl mx-auto relative"
     >
-      {/* Parallax text container */}
       <motion.div style={{ y: heroY, opacity: heroOpacity }}>
         {/* Badge */}
         <motion.div
@@ -423,23 +464,24 @@ const HeroSection = () => {
               backgroundColor: `${C.indigo}14`,
               color: C.indigo,
               border: `1px solid ${C.indigo}30`,
+              letterSpacing: '0.02em',
             }}
           >
             Built for Razorpay Merchants in India
           </span>
         </motion.div>
 
-        {/* Headline — word-by-word animation */}
+        {/* Headline */}
         <h1
           className="text-center text-5xl md:text-7xl font-bold leading-tight mb-6"
-          style={{ color: C.dark }}
+          style={{ color: C.dark, letterSpacing: '-0.02em' }}
         >
           <AnimatedText text="Reconcile Payments." delay={0.2} />
           <br />
           <AnimatedText text="Automatically." delay={0.5} />
         </h1>
 
-        {/* Subtext — word animation */}
+        {/* Subtext */}
         <div
           className="text-center text-lg max-w-2xl mx-auto mb-10 leading-relaxed"
           style={{ color: C.muted }}
@@ -458,15 +500,25 @@ const HeroSection = () => {
           className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-6"
         >
           <motion.button
-            whileHover={{ backgroundColor: C.indigoDark, y: -2, boxShadow: '0 8px 24px rgba(92,71,245,0.35)' }}
+            onClick={() => document.dispatchEvent(new CustomEvent('open-signup'))}
+            whileHover={{
+              backgroundColor: C.indigoDark,
+              y: -2,
+              boxShadow: '0 8px 28px rgba(92,71,245,0.38)',
+            }}
             whileTap={{ scale: 0.97 }}
             className="flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-sm"
-            style={{ backgroundColor: C.indigo, color: C.white, border: 'none', cursor: 'pointer' }}
+            style={{
+              backgroundColor: C.indigo,
+              color: C.white,
+              border: 'none',
+              cursor: 'pointer',
+            }}
           >
             Get Started <ArrowRight size={16} />
           </motion.button>
           <motion.button
-            whileHover={{ borderColor: C.indigo, color: C.indigo }}
+            whileHover={{ borderColor: C.indigo, color: C.indigo, y: -2 }}
             whileTap={{ scale: 0.97 }}
             className="flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-sm transition-all duration-200"
             style={{
@@ -491,7 +543,7 @@ const HeroSection = () => {
           <motion.div
             animate={{ y: [0, 6, 0] }}
             transition={{ repeat: Infinity, duration: 1.6, ease: 'easeInOut' }}
-            style={{ color: C.muted, cursor: 'pointer' }}
+            style={{ color: C.faint, cursor: 'pointer' }}
             onClick={() => scrollTo('how-it-works')}
           >
             <ChevronDown size={22} />
@@ -499,7 +551,7 @@ const HeroSection = () => {
         </motion.div>
       </motion.div>
 
-      {/* 3-Way Reconciliation Visual — separate parallax */}
+      {/* Reconciliation Visual */}
       <motion.div style={{ scale: visualScale, y: visualY }}>
         <ReconciliationVisual />
       </motion.div>
@@ -571,19 +623,22 @@ const ReconciliationVisual = () => {
       >
         {/* Live Header */}
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <motion.div
               animate={{ opacity: [1, 0.3, 1] }}
               transition={{ repeat: Infinity, duration: 1.8 }}
               className="w-2 h-2 rounded-full"
               style={{ backgroundColor: C.green }}
             />
-            <span className="text-xs font-semibold tracking-widest" style={{ color: C.muted }}>
+            <span
+              className="text-xs font-semibold tracking-widest"
+              style={{ color: C.muted }}
+            >
               LIVE RECONCILIATION ENGINE
             </span>
           </div>
           <span
-            className="text-xs font-medium px-3 py-1 rounded-full"
+            className="text-xs font-semibold px-3 py-1 rounded-full"
             style={{ backgroundColor: `${C.green}12`, color: C.green }}
           >
             3 payments processed
@@ -620,7 +675,10 @@ const ReconciliationVisual = () => {
                     key={row.id}
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.4, delay: 1.2 + si * 0.15 + ri * 0.08 }}
+                    transition={{
+                      duration: 0.4,
+                      delay: 1.2 + si * 0.15 + ri * 0.08,
+                    }}
                     className="rounded-lg p-2.5"
                     style={{ backgroundColor: C.white }}
                   >
@@ -645,8 +703,11 @@ const ReconciliationVisual = () => {
                         {row.amount}
                       </span>
                       <span
-                        className="text-xs px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: source.bg, color: source.color }}
+                        className="text-xs px-2 py-0.5 rounded-full font-medium"
+                        style={{
+                          backgroundColor: source.bg,
+                          color: source.color,
+                        }}
                       >
                         {row.status}
                       </span>
@@ -660,11 +721,20 @@ const ReconciliationVisual = () => {
 
         {/* Divider */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="flex-1 h-px" style={{ backgroundColor: 'rgba(0,0,0,0.07)' }} />
-          <span className="text-xs font-semibold px-3 tracking-widest" style={{ color: C.muted }}>
+          <div
+            className="flex-1 h-px"
+            style={{ backgroundColor: 'rgba(0,0,0,0.07)' }}
+          />
+          <span
+            className="text-xs font-semibold px-3 tracking-widest"
+            style={{ color: C.muted }}
+          >
             RECONIX MATCH RESULTS
           </span>
-          <div className="flex-1 h-px" style={{ backgroundColor: 'rgba(0,0,0,0.07)' }} />
+          <div
+            className="flex-1 h-px"
+            style={{ backgroundColor: 'rgba(0,0,0,0.07)' }}
+          />
         </div>
 
         {/* Result Badges */}
@@ -676,7 +746,10 @@ const ReconciliationVisual = () => {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.4, delay: 1.6 + i * 0.1 }}
               className="rounded-xl p-3 flex items-center justify-center gap-2"
-              style={{ backgroundColor: r.bg, border: `1px solid ${r.color}20` }}
+              style={{
+                backgroundColor: r.bg,
+                border: `1px solid ${r.color}20`,
+              }}
             >
               <span className="text-base">{r.icon}</span>
               <span className="text-sm font-bold" style={{ color: r.color }}>
@@ -752,10 +825,10 @@ const ProblemSection = () => {
   ];
 
   return (
-    <Section className="py-24 max-w-7xl mx-auto" id="problem">
+    <Section className="py-28 max-w-7xl mx-auto" id="problem">
       <motion.p
         variants={fadeIn}
-        className="text-center text-sm font-semibold uppercase tracking-widest mb-4"
+        className="text-center text-xs font-bold uppercase tracking-widest mb-4"
         style={{ color: C.orange }}
       >
         The Problem
@@ -763,7 +836,7 @@ const ProblemSection = () => {
 
       <h2
         className="text-4xl md:text-5xl font-bold text-center mb-4"
-        style={{ color: C.dark }}
+        style={{ color: C.dark, letterSpacing: '-0.02em' }}
       >
         <AnimatedText text="Manual reconciliation is broken." delay={0.1} />
       </h2>
@@ -771,7 +844,7 @@ const ProblemSection = () => {
       <motion.p
         variants={fadeIn}
         custom={2}
-        className="text-center text-lg mb-16 max-w-xl mx-auto"
+        className="text-center text-lg mb-16 max-w-xl mx-auto leading-relaxed"
         style={{ color: C.muted }}
       >
         Every Razorpay merchant faces the same painful reality.
@@ -783,25 +856,34 @@ const ProblemSection = () => {
             key={p.title}
             variants={slideLeft}
             custom={i}
-            whileHover={{ y: -6, boxShadow: '0 16px 40px rgba(0,0,0,0.1)' }}
-            className="rounded-2xl p-6 transition-shadow duration-300"
+            whileHover={{ y: -6, boxShadow: '0 20px 48px rgba(0,0,0,0.1)' }}
+            className="rounded-2xl p-7 transition-shadow duration-300"
             style={{
               backgroundColor: C.white,
               border: '1px solid rgba(0,0,0,0.06)',
               boxShadow: '0 2px 16px rgba(0,0,0,0.05)',
             }}
           >
-            <div className="text-3xl mb-4">{p.icon}</div>
+            <div className="text-3xl mb-5">{p.icon}</div>
             <div
               className="text-2xl font-bold mb-2"
-              style={{ fontFamily: "'IBM Plex Mono', monospace", color: C.orange }}
+              style={{
+                fontFamily: "'IBM Plex Mono', monospace",
+                color: C.orange,
+              }}
             >
               {p.stat}
             </div>
-            <div className="text-base font-semibold mb-2" style={{ color: C.dark }}>
+            <div
+              className="text-base font-semibold mb-2"
+              style={{ color: C.dark }}
+            >
               {p.title}
             </div>
-            <p className="text-sm leading-relaxed" style={{ color: C.muted }}>
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: C.muted }}
+            >
               {p.desc}
             </p>
           </motion.div>
@@ -840,10 +922,10 @@ const HowItWorksSection = () => {
   ];
 
   return (
-    <Section className="py-24 max-w-7xl mx-auto" id="how-it-works">
+    <Section className="py-28 max-w-7xl mx-auto" id="how-it-works">
       <motion.p
         variants={fadeIn}
-        className="text-center text-sm font-semibold uppercase tracking-widest mb-4"
+        className="text-center text-xs font-bold uppercase tracking-widest mb-4"
         style={{ color: C.indigo }}
       >
         How It Works
@@ -851,15 +933,18 @@ const HowItWorksSection = () => {
 
       <h2
         className="text-4xl md:text-5xl font-bold text-center mb-4"
-        style={{ color: C.dark }}
+        style={{ color: C.dark, letterSpacing: '-0.02em' }}
       >
-        <AnimatedText text="From webhook to reconciled in milliseconds." delay={0.1} />
+        <AnimatedText
+          text="From webhook to reconciled in milliseconds."
+          delay={0.1}
+        />
       </h2>
 
       <motion.p
         variants={fadeIn}
         custom={2}
-        className="text-center text-lg mb-20 max-w-xl mx-auto"
+        className="text-center text-lg mb-20 max-w-xl mx-auto leading-relaxed"
         style={{ color: C.muted }}
       >
         Three steps. Fully automatic. Zero manual work.
@@ -885,6 +970,7 @@ const HowItWorksSection = () => {
                     backgroundColor: s.color,
                     color: C.white,
                     fontFamily: "'IBM Plex Mono', monospace",
+                    boxShadow: `0 6px 20px ${s.color}40`,
                   }}
                 >
                   {s.step}
@@ -899,14 +985,20 @@ const HowItWorksSection = () => {
                   boxShadow: '0 2px 16px rgba(0,0,0,0.05)',
                 }}
               >
-                <h3 className="text-lg font-bold mb-3" style={{ color: C.dark }}>
+                <h3
+                  className="text-lg font-bold mb-3"
+                  style={{ color: C.dark }}
+                >
                   {s.title}
                 </h3>
-                <p className="text-sm leading-relaxed mb-4" style={{ color: C.muted }}>
+                <p
+                  className="text-sm leading-relaxed mb-4"
+                  style={{ color: C.muted }}
+                >
                   {s.desc}
                 </p>
                 <span
-                  className="text-xs font-medium px-3 py-1.5 rounded-full"
+                  className="text-xs font-semibold px-3 py-1.5 rounded-full"
                   style={{
                     backgroundColor: `${s.color}12`,
                     color: s.color,
@@ -977,10 +1069,10 @@ const MatchStatusSection = () => {
   ];
 
   return (
-    <Section className="py-24 max-w-7xl mx-auto" id="match-status">
+    <Section className="py-28 max-w-7xl mx-auto" id="match-status">
       <motion.p
         variants={fadeIn}
-        className="text-center text-sm font-semibold uppercase tracking-widest mb-4"
+        className="text-center text-xs font-bold uppercase tracking-widest mb-4"
         style={{ color: C.green }}
       >
         Match Intelligence
@@ -988,7 +1080,7 @@ const MatchStatusSection = () => {
 
       <h2
         className="text-4xl md:text-5xl font-bold text-center mb-4"
-        style={{ color: C.dark }}
+        style={{ color: C.dark, letterSpacing: '-0.02em' }}
       >
         <AnimatedText text="Every payment. Fully explained." delay={0.1} />
       </h2>
@@ -996,7 +1088,7 @@ const MatchStatusSection = () => {
       <motion.p
         variants={fadeIn}
         custom={2}
-        className="text-center text-lg mb-16 max-w-xl mx-auto"
+        className="text-center text-lg mb-16 max-w-xl mx-auto leading-relaxed"
         style={{ color: C.muted }}
       >
         Reconix gives every payment a match status — so nothing ever goes
@@ -1010,8 +1102,12 @@ const MatchStatusSection = () => {
             initial={{ opacity: 0, x: i % 2 === 0 ? -40 : 40 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.55, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={{ x: 6 }}
+            transition={{
+              duration: 0.55,
+              delay: i * 0.1,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            whileHover={{ x: 6, boxShadow: '0 6px 24px rgba(0,0,0,0.08)' }}
             className="rounded-xl p-4 flex items-center gap-4 cursor-default"
             style={{
               backgroundColor: C.white,
@@ -1026,7 +1122,10 @@ const MatchStatusSection = () => {
               {s.icon}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-bold mb-0.5" style={{ color: s.color }}>
+              <div
+                className="text-sm font-bold mb-0.5"
+                style={{ color: s.color }}
+              >
                 {s.label}
               </div>
               <div className="text-xs" style={{ color: C.muted }}>
@@ -1036,13 +1135,19 @@ const MatchStatusSection = () => {
             <div className="text-right flex-shrink-0">
               <div
                 className="text-sm font-semibold"
-                style={{ fontFamily: "'IBM Plex Mono', monospace", color: C.dark }}
+                style={{
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  color: C.dark,
+                }}
               >
                 {s.amount}
               </div>
               <div
                 className="text-xs"
-                style={{ fontFamily: "'IBM Plex Mono', monospace", color: C.faint }}
+                style={{
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  color: C.faint,
+                }}
               >
                 {s.id}
               </div>
@@ -1098,10 +1203,10 @@ const FeaturesSection = () => {
   ];
 
   return (
-    <Section className="py-24 max-w-7xl mx-auto" id="features">
+    <Section className="py-28 max-w-7xl mx-auto" id="features">
       <motion.p
         variants={fadeIn}
-        className="text-center text-sm font-semibold uppercase tracking-widest mb-4"
+        className="text-center text-xs font-bold uppercase tracking-widest mb-4"
         style={{ color: C.indigo }}
       >
         Features
@@ -1109,7 +1214,7 @@ const FeaturesSection = () => {
 
       <h2
         className="text-4xl md:text-5xl font-bold text-center mb-4"
-        style={{ color: C.dark }}
+        style={{ color: C.dark, letterSpacing: '-0.02em' }}
       >
         <AnimatedText text="Everything you need." delay={0.1} />
         <br />
@@ -1119,7 +1224,7 @@ const FeaturesSection = () => {
       <motion.p
         variants={fadeIn}
         custom={2}
-        className="text-center text-lg mb-16 max-w-xl mx-auto"
+        className="text-center text-lg mb-16 max-w-xl mx-auto leading-relaxed"
         style={{ color: C.muted }}
       >
         Built specifically for Razorpay merchants who are done with manual
@@ -1132,7 +1237,7 @@ const FeaturesSection = () => {
             <motion.div
               variants={i % 2 === 0 ? slideLeft : slideRight}
               custom={Math.floor(i / 2)}
-              whileHover={{ boxShadow: '0 16px 40px rgba(0,0,0,0.1)' }}
+              whileHover={{ boxShadow: '0 20px 48px rgba(0,0,0,0.1)' }}
               className="rounded-2xl p-6 h-full"
               style={{
                 backgroundColor: C.white,
@@ -1146,7 +1251,10 @@ const FeaturesSection = () => {
               >
                 {f.icon}
               </div>
-              <h3 className="text-base font-bold mb-2" style={{ color: C.dark }}>
+              <h3
+                className="text-base font-bold mb-2"
+                style={{ color: C.dark }}
+              >
                 {f.title}
               </h3>
               <p className="text-sm leading-relaxed" style={{ color: C.muted }}>
@@ -1163,7 +1271,13 @@ const FeaturesSection = () => {
 // ══════════════════════════════════════════════════════════════════════════
 // STATS SECTION
 // ══════════════════════════════════════════════════════════════════════════
-const CountUp = ({ target, suffix = '' }: { target: number; suffix?: string }) => {
+const CountUp = ({
+  target,
+  suffix = '',
+}: {
+  target: number;
+  suffix?: string;
+}) => {
   const ref = useRef(null);
   const inView = useInView(ref, { once: false, amount: 0.5 });
   const motionVal = useMotionValue(0);
@@ -1185,55 +1299,74 @@ const CountUp = ({ target, suffix = '' }: { target: number; suffix?: string }) =
 
   return (
     <span ref={ref} style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
-      {display}{suffix}
+      {display}
+      {suffix}
     </span>
   );
 };
 
 const StatsSection = () => {
   const stats = [
-    { value: 98, suffix: '%', label: 'Average Match Rate', sub: 'across all merchants' },
-    { value: 500, suffix: 'ms', label: 'Processing Time', sub: 'per webhook event' },
-    { value: 100, suffix: '%', label: 'Fee Detection Accuracy', sub: 'Razorpay fee explained' },
-    { value: 3, suffix: '-way', label: 'Reconciliation Depth', sub: 'Razorpay + Ledger + Bank' },
+    {
+      value: 98,
+      suffix: '%',
+      label: 'Average Match Rate',
+      sub: 'across all merchants',
+    },
+    {
+      value: 500,
+      suffix: 'ms',
+      label: 'Processing Time',
+      sub: 'per webhook event',
+    },
+    {
+      value: 100,
+      suffix: '%',
+      label: 'Fee Detection Accuracy',
+      sub: 'Razorpay fee explained',
+    },
+    {
+      value: 3,
+      suffix: '-way',
+      label: 'Reconciliation Depth',
+      sub: 'Razorpay + Ledger + Bank',
+    },
   ];
 
   return (
-    <Section className="py-24 max-w-7xl mx-auto">
+    <Section className="py-20 max-w-7xl mx-auto">
       <motion.div
         variants={scaleIn}
-        className="rounded-2xl p-10 md:p-16"
+        className="rounded-2xl p-8 md:p-12"
         style={{
-          backgroundColor: C.white,
-          border: '1px solid rgba(0,0,0,0.06)',
-          boxShadow: '0 4px 32px rgba(0,0,0,0.06)',
+          background: `linear-gradient(135deg, ${C.indigo} 0%, ${C.indigoDark} 100%)`,
+          boxShadow: `0 24px 64px rgba(92,71,245,0.3)`,
         }}
       >
-        <h2
-          className="text-3xl md:text-4xl font-bold text-center mb-14"
-          style={{ color: C.dark }}
-        >
-          <AnimatedText text="Built for accuracy. Proven in production." delay={0.1} />
-        </h2>
-
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {stats.map((s, i) => (
             <motion.div
               key={s.label}
               variants={fadeUp}
-              custom={i + 1}
+              custom={i}
               className="text-center"
             >
               <div
-                className="text-4xl md:text-5xl font-bold mb-2"
-                style={{ color: C.gold }}
+                className="text-3xl md:text-4xl font-bold mb-1"
+                style={{ color: C.white }}
               >
                 <CountUp target={s.value} suffix={s.suffix} />
               </div>
-              <div className="text-sm font-semibold mb-1" style={{ color: C.dark }}>
+              <div
+                className="text-sm font-semibold mb-1"
+                style={{ color: 'rgba(255,255,255,0.9)' }}
+              >
                 {s.label}
               </div>
-              <div className="text-xs" style={{ color: C.faint }}>
+              <div
+                className="text-xs"
+                style={{ color: 'rgba(255,255,255,0.55)' }}
+              >
                 {s.sub}
               </div>
             </motion.div>
@@ -1248,36 +1381,67 @@ const StatsSection = () => {
 // CTA SECTION
 // ══════════════════════════════════════════════════════════════════════════
 const CTASection = () => (
-  <Section className="py-24 max-w-7xl mx-auto">
+  <Section className="py-28 max-w-7xl mx-auto">
     <motion.div
       variants={scaleIn}
-      className="rounded-3xl p-12 md:p-20 text-center"
-      style={{ backgroundColor: C.dark }}
+      className="rounded-3xl p-12 md:p-20 text-center relative overflow-hidden"
+      style={{
+        backgroundColor: C.dark,
+        boxShadow: '0 24px 64px rgba(0,0,0,0.18)',
+      }}
     >
+      {/* Background glow */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background: `radial-gradient(ellipse at 50% 0%, ${C.indigo}25 0%, transparent 70%)`,
+        }}
+      />
+
+      <motion.p
+        variants={fadeIn}
+        className="text-xs font-bold uppercase tracking-widest mb-5 relative z-10"
+        style={{ color: C.indigo }}
+      >
+        Get Started Today
+      </motion.p>
+
       <h2
-        className="text-4xl md:text-5xl font-bold mb-4"
-        style={{ color: C.white }}
+        className="text-4xl md:text-5xl font-bold mb-5 relative z-10"
+        style={{ color: C.white, letterSpacing: '-0.02em' }}
       >
         <AnimatedText text="Stop reconciling manually." delay={0.1} />
+        <br />
+        <AnimatedText text="Start reconciling automatically." delay={0.4} />
       </h2>
 
       <motion.p
         variants={fadeIn}
         custom={2}
-        className="text-lg mb-10 max-w-lg mx-auto"
-        style={{ color: '#888888' }}
+        className="text-lg mb-10 max-w-lg mx-auto leading-relaxed relative z-10"
+        style={{ color: 'rgba(255,255,255,0.55)' }}
       >
         Connect your Razorpay account and upload your first ledger in under 2
         minutes.
       </motion.p>
 
       <motion.button
+        onClick={() => document.dispatchEvent(new CustomEvent('open-signup'))}
         variants={scaleIn}
         custom={3}
-        whileHover={{ backgroundColor: C.indigoDark, scale: 1.04, boxShadow: '0 8px 28px rgba(92,71,245,0.4)' }}
+        whileHover={{
+          backgroundColor: C.indigoDark,
+          y: -2,
+          boxShadow: '0 12px 36px rgba(92,71,245,0.5)',
+        }}
         whileTap={{ scale: 0.97 }}
-        className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-sm"
-        style={{ backgroundColor: C.indigo, color: C.white, border: 'none', cursor: 'pointer' }}
+        className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-sm relative z-10"
+        style={{
+          backgroundColor: C.indigo,
+          color: C.white,
+          border: 'none',
+          cursor: 'pointer',
+        }}
       >
         Get Started <ArrowRight size={16} />
       </motion.button>
@@ -1289,44 +1453,61 @@ const CTASection = () => (
 // FOOTER
 // ══════════════════════════════════════════════════════════════════════════
 const Footer = () => (
-  <footer className="px-6 md:px-12 lg:px-24 py-12 max-w-7xl mx-auto">
-    <motion.div
-      variants={fadeIn}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: false, amount: 0.3 }}
-      className="flex flex-col md:flex-row items-center justify-between gap-6"
-    >
-      <div className="flex items-center gap-2">
+  <footer
+    className="px-6 md:px-12 lg:px-24 py-10"
+    style={{ borderTop: '1px solid rgba(0,0,0,0.07)' }}
+  >
+    <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      {/* Logo */}
+      <div className="flex items-center gap-2.5">
         <div
           className="w-7 h-7 rounded-lg flex items-center justify-center"
           style={{ backgroundColor: C.indigo }}
         >
           <GitMerge size={14} color={C.white} />
         </div>
-        <span className="font-bold" style={{ color: C.dark }}>
+        <span
+          className="font-bold text-base tracking-tight"
+          style={{ color: C.dark }}
+        >
           Reconix
         </span>
       </div>
 
+      {/* Links */}
       <div className="flex items-center gap-6">
-        {['Product', 'Docs', 'Privacy', 'Terms'].map((link) => (
-          <motion.a
-            key={link}
-            href="#"
-            whileHover={{ color: C.indigo }}
-            className="text-sm transition-colors duration-200"
-            style={{ color: C.muted, textDecoration: 'none' }}
+        {['Features', 'How it Works', 'Match Status'].map((item) => (
+          <button
+            key={item}
+            onClick={() =>
+              scrollTo(
+                item === 'How it Works'
+                  ? 'how-it-works'
+                  : item === 'Match Status'
+                  ? 'match-status'
+                  : item.toLowerCase()
+              )
+            }
+            className="text-xs font-medium transition-colors duration-200"
+            style={{
+              color: C.faint,
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = C.indigo)}
+            onMouseLeave={(e) => (e.currentTarget.style.color = C.faint)}
           >
-            {link}
-          </motion.a>
+            {item}
+          </button>
         ))}
       </div>
 
-      <p className="text-sm" style={{ color: C.faint }}>
-        © 2026 Reconix. All rights reserved.
+      {/* Copyright */}
+      <p className="text-xs" style={{ color: C.faint }}>
+        © {new Date().getFullYear()} Reconix. All rights reserved.
       </p>
-    </motion.div>
+    </div>
   </footer>
 );
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Mail, Lock, Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
+import { X, Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, Shield, User } from 'lucide-react';
 import { GitMerge } from 'lucide-react';
 import { loginUser } from '../../services/auth.service';
 import { useAuthStore } from '../../store/authStore';
@@ -28,6 +28,9 @@ interface LoginModalProps {
   onSwitchToSignup: () => void;
 }
 
+// ─── Login Mode ──────────────────────────────────────────────────────────────
+type LoginMode = 'tenant' | 'admin';
+
 // ─── Input Field Component ──────────────────────────────────────────────────
 const InputField = ({
   label,
@@ -51,15 +54,11 @@ const InputField = ({
   disabled?: boolean;
 }) => (
   <div className="flex flex-col gap-1.5">
-    <label
-      className="text-xs font-semibold"
-      style={{ color: C.body }}
-    >
+    <label className="text-xs font-semibold" style={{ color: C.body }}>
       {label}
     </label>
 
     <div className="relative">
-      {/* Left Icon */}
       <div
         className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
         style={{ color: C.faint }}
@@ -67,7 +66,6 @@ const InputField = ({
         {icon}
       </div>
 
-      {/* Input */}
       <input
         type={type}
         value={value}
@@ -77,9 +75,7 @@ const InputField = ({
         className="w-full rounded-xl py-3 pl-10 pr-10 text-sm outline-none transition-all duration-200"
         style={{
           backgroundColor: C.inputBg,
-          border: error
-            ? `1.5px solid ${C.orange}`
-            : `1.5px solid transparent`,
+          border: error ? `1.5px solid ${C.orange}` : `1.5px solid transparent`,
           color: C.dark,
           fontFamily: "'Plus Jakarta Sans', sans-serif",
         }}
@@ -93,7 +89,6 @@ const InputField = ({
         }}
       />
 
-      {/* Right Element */}
       {rightElement && (
         <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
           {rightElement}
@@ -101,7 +96,6 @@ const InputField = ({
       )}
     </div>
 
-    {/* Error */}
     <AnimatePresence>
       {error && (
         <motion.p
@@ -123,15 +117,20 @@ const InputField = ({
 // MAIN COMPONENT
 // ══════════════════════════════════════════════════════════════════════════════
 const LoginModal = ({ isOpen, onClose, onSwitchToSignup }: LoginModalProps) => {
+  const [mode, setMode] = useState<LoginMode>('tenant');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
+  const [errors, setErrors] = useState<{
+    email?: string;
+    password?: string;
+    general?: string;
+  }>({});
 
   const { setUser } = useAuthStore();
 
-  // ── Validation ────────────────────────────────────────────────────────────
+  // ── Validation ──────────────────────────────────────────────────────────
   const validate = (): boolean => {
     const newErrors: typeof errors = {};
 
@@ -151,7 +150,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToSignup }: LoginModalProps) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  // ── Submit ────────────────────────────────────────────────────────────────
+  // ── Submit ───────────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
@@ -160,21 +159,23 @@ const LoginModal = ({ isOpen, onClose, onSwitchToSignup }: LoginModalProps) => {
     setErrors({});
 
     try {
-      const { user, accessToken } = await loginUser({ email, password });
+      const { user, accessToken } = await loginUser({ email, password, mode });
       setUser(user, accessToken);
       onClose();
-      // Navigation handled by ProtectedRoute after auth state updates
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Something went wrong';
+      const message = err instanceof Error ? err.message : 'Something went wrong';
 
-      // Map Cognito error messages to friendly ones
-      if (message.includes('UserNotFoundException') || message.includes('NotAuthorizedException')) {
+      if (
+        message.includes('UserNotFoundException') ||
+        message.includes('NotAuthorizedException')
+      ) {
         setErrors({ general: 'Incorrect email or password' });
       } else if (message.includes('UserNotConfirmedException')) {
         setErrors({ general: 'Please verify your email before logging in' });
       } else if (message.includes('TooManyRequestsException')) {
         setErrors({ general: 'Too many attempts. Please try again later' });
+      } else if (message.includes('NotAdmin') || message.includes('AccessDenied')) {
+        setErrors({ general: 'You do not have admin access' });
       } else {
         setErrors({ general: message });
       }
@@ -183,15 +184,28 @@ const LoginModal = ({ isOpen, onClose, onSwitchToSignup }: LoginModalProps) => {
     }
   };
 
-  // ── Reset on close ────────────────────────────────────────────────────────
+  // ── Mode switch — reset errors + fields ─────────────────────────────────
+  const handleModeSwitch = (newMode: LoginMode) => {
+    if (newMode === mode) return;
+    setMode(newMode);
+    setEmail('');
+    setPassword('');
+    setErrors({});
+    setShowPassword(false);
+  };
+
+  // ── Reset on close ───────────────────────────────────────────────────────
   const handleClose = () => {
     if (isLoading) return;
+    setMode('tenant');
     setEmail('');
     setPassword('');
     setErrors({});
     setShowPassword(false);
     onClose();
   };
+
+  const isAdmin = mode === 'admin';
 
   return (
     <AnimatePresence>
@@ -205,7 +219,10 @@ const LoginModal = ({ isOpen, onClose, onSwitchToSignup }: LoginModalProps) => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            style={{ backgroundColor: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(6px)' }}
+            style={{
+              backgroundColor: 'rgba(0,0,0,0.45)',
+              backdropFilter: 'blur(6px)',
+            }}
             onClick={handleClose}
           >
             {/* ── Modal Panel ── */}
@@ -222,7 +239,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToSignup }: LoginModalProps) => {
                 boxShadow: '0 24px 64px rgba(0,0,0,0.18)',
               }}
             >
-              {/* Close Button */}
+              {/* ── Close Button ── */}
               <button
                 onClick={handleClose}
                 disabled={isLoading}
@@ -246,28 +263,128 @@ const LoginModal = ({ isOpen, onClose, onSwitchToSignup }: LoginModalProps) => {
               </button>
 
               {/* ── Header ── */}
-              <div className="flex flex-col items-center mb-8">
-                {/* Logo Mark */}
-                <div
+              <div className="flex flex-col items-center mb-6">
+                {/* Logo mark — color shifts for admin */}
+                <motion.div
+                  animate={{
+                    backgroundColor: isAdmin ? C.dark : C.indigo,
+                  }}
+                  transition={{ duration: 0.3 }}
                   className="w-11 h-11 rounded-xl flex items-center justify-center mb-4"
-                  style={{ backgroundColor: C.indigo }}
                 >
                   <GitMerge size={20} color={C.white} />
-                </div>
+                </motion.div>
 
                 <h2
                   className="text-2xl font-bold mb-1"
-                  style={{ color: C.dark, fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                  style={{
+                    color: C.dark,
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                    letterSpacing: '-0.01em',
+                  }}
                 >
                   Welcome back
                 </h2>
-                <p
-                  className="text-sm"
-                  style={{ color: C.muted }}
-                >
+                <p className="text-sm" style={{ color: C.muted }}>
                   Sign in to your Reconix account
                 </p>
               </div>
+
+              {/* ── Mode Toggle ── */}
+              <div
+                className="flex rounded-xl p-1 mb-6"
+                style={{ backgroundColor: C.inputBg }}
+              >
+                {/* Tenant */}
+                <button
+                  type="button"
+                  onClick={() => handleModeSwitch('tenant')}
+                  disabled={isLoading}
+                  className="relative flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    cursor: isLoading ? 'not-allowed' : 'pointer',
+                    color: mode === 'tenant' ? C.dark : C.faint,
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                  }}
+                >
+                  {/* Active pill */}
+                  <AnimatePresence>
+                    {mode === 'tenant' && (
+                      <motion.div
+                        layoutId="mode-pill"
+                        className="absolute inset-0 rounded-lg"
+                        style={{
+                          backgroundColor: C.white,
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                        }}
+                        initial={false}
+                        transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+                      />
+                    )}
+                  </AnimatePresence>
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    <User size={14} />
+                    Merchant
+                  </span>
+                </button>
+
+                {/* Admin */}
+                <button
+                  type="button"
+                  onClick={() => handleModeSwitch('admin')}
+                  disabled={isLoading}
+                  className="relative flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    cursor: isLoading ? 'not-allowed' : 'pointer',
+                    color: mode === 'admin' ? C.dark : C.faint,
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                  }}
+                >
+                  <AnimatePresence>
+                    {mode === 'admin' && (
+                      <motion.div
+                        layoutId="mode-pill"
+                        className="absolute inset-0 rounded-lg"
+                        style={{
+                          backgroundColor: C.white,
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                        }}
+                        initial={false}
+                        transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+                      />
+                    )}
+                  </AnimatePresence>
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    <Shield size={14} />
+                    Admin
+                  </span>
+                </button>
+              </div>
+
+              {/* ── Admin notice pill ── */}
+              <AnimatePresence>
+                {isAdmin && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                    animate={{ opacity: 1, height: 'auto', marginBottom: 20 }}
+                    exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-xs font-medium overflow-hidden"
+                    style={{
+                      backgroundColor: 'rgba(10,10,10,0.04)',
+                      border: '1px solid rgba(10,10,10,0.08)',
+                      color: C.body,
+                    }}
+                  >
+                    <Shield size={13} style={{ color: C.dark, flexShrink: 0 }} />
+                    Internal access only — for the Reconix team
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* ── General Error ── */}
               <AnimatePresence>
@@ -290,132 +407,195 @@ const LoginModal = ({ isOpen, onClose, onSwitchToSignup }: LoginModalProps) => {
               </AnimatePresence>
 
               {/* ── Form ── */}
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                {/* Email */}
-                <InputField
-                  label="Email address"
-                  type="email"
-                  value={email}
-                  onChange={(v) => {
-                    setEmail(v);
-                    if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
-                  }}
-                  placeholder="you@company.com"
-                  icon={<Mail size={16} />}
-                  error={errors.email}
-                  disabled={isLoading}
-                />
+              <AnimatePresence mode="wait">
+                <motion.form
+                  key={mode}
+                  initial={{ opacity: 0, x: isAdmin ? 20 : -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: isAdmin ? -20 : 20 }}
+                  transition={{ duration: 0.2 }}
+                  onSubmit={handleSubmit}
+                  className="flex flex-col gap-4"
+                >
+                  {/* Email */}
+                  <InputField
+                    label={isAdmin ? 'Admin email' : 'Email address'}
+                    type="email"
+                    value={email}
+                    onChange={(v) => {
+                      setEmail(v);
+                      if (errors.email)
+                        setErrors((prev) => ({ ...prev, email: undefined }));
+                    }}
+                    placeholder={
+                      isAdmin ? 'admin@reconix.in' : 'you@company.com'
+                    }
+                    icon={<Mail size={16} />}
+                    error={errors.email}
+                    disabled={isLoading}
+                  />
 
-                {/* Password */}
-                <InputField
-                  label="Password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(v) => {
-                    setPassword(v);
-                    if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
-                  }}
-                  placeholder="Enter your password"
-                  icon={<Lock size={16} />}
-                  error={errors.password}
-                  disabled={isLoading}
-                  rightElement={
-                    <button
+                  {/* Password */}
+                  <InputField
+                    label="Password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(v) => {
+                      setPassword(v);
+                      if (errors.password)
+                        setErrors((prev) => ({ ...prev, password: undefined }));
+                    }}
+                    placeholder="Enter your password"
+                    icon={<Lock size={16} />}
+                    error={errors.password}
+                    disabled={isLoading}
+                    rightElement={
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          color: C.faint,
+                          padding: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        {showPassword ? (
+                          <EyeOff size={16} />
+                        ) : (
+                          <Eye size={16} />
+                        )}
+                      </button>
+                    }
+                  />
+
+                  {/* Forgot Password — only for tenant */}
+                  {!isAdmin && (
+                    <div className="flex justify-end -mt-1">
+                      <button
+                        type="button"
+                        className="text-xs font-semibold transition-colors duration-200"
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          color: C.indigo,
+                        }}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.color = C.indigoDark)
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.color = C.indigo)
+                        }
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Submit Button */}
+                  <motion.button
+                    type="submit"
+                    disabled={isLoading}
+                    whileHover={
+                      !isLoading
+                        ? {
+                            backgroundColor: isAdmin ? '#1a1a1a' : C.indigoDark,
+                            y: -1,
+                          }
+                        : {}
+                    }
+                    whileTap={!isLoading ? { scale: 0.98 } : {}}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm mt-1 transition-colors duration-200"
+                    style={{
+                      backgroundColor: isLoading
+                        ? `${isAdmin ? C.dark : C.indigo}80`
+                        : isAdmin
+                        ? C.dark
+                        : C.indigo,
+                      color: C.white,
+                      border: 'none',
+                      cursor: isLoading ? 'not-allowed' : 'pointer',
+                      fontFamily: "'Plus Jakarta Sans', sans-serif",
+                    }}
+                  >
+                    {isLoading ? (
+                      <>
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{
+                            repeat: Infinity,
+                            duration: 0.8,
+                            ease: 'linear',
+                          }}
+                        >
+                          <Loader2 size={16} />
+                        </motion.div>
+                        Signing in...
+                      </>
+                    ) : (
+                      <>
+                        {isAdmin ? (
+                          <>
+                            <Shield size={15} /> Sign in as Admin
+                          </>
+                        ) : (
+                          <>
+                            Sign in <ArrowRight size={15} />
+                          </>
+                        )}
+                      </>
+                    )}
+                  </motion.button>
+                </motion.form>
+              </AnimatePresence>
+
+              {/* ── Divider + Signup — only for tenant mode ── */}
+              <AnimatePresence>
+                {!isAdmin && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.25 }}
+                  >
+                    <div className="flex items-center gap-3 my-6">
+                      <div
+                        className="flex-1 h-px"
+                        style={{ backgroundColor: C.border }}
+                      />
+                      <span className="text-xs" style={{ color: C.faint }}>
+                        New to Reconix?
+                      </span>
+                      <div
+                        className="flex-1 h-px"
+                        style={{ backgroundColor: C.border }}
+                      />
+                    </div>
+
+                    <motion.button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
+                      onClick={onSwitchToSignup}
+                      disabled={isLoading}
+                      whileHover={{ backgroundColor: C.inputBg }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full py-3 rounded-xl font-semibold text-sm transition-colors duration-200"
                       style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        color: C.faint,
-                        padding: 0,
-                        display: 'flex',
-                        alignItems: 'center',
+                        backgroundColor: 'transparent',
+                        color: C.dark,
+                        border: `1.5px solid ${C.border}`,
+                        cursor: isLoading ? 'not-allowed' : 'pointer',
+                        fontFamily: "'Plus Jakarta Sans', sans-serif",
                       }}
                     >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  }
-                />
-
-                {/* Forgot Password */}
-                <div className="flex justify-end -mt-1">
-                  <button
-                    type="button"
-                    className="text-xs font-semibold transition-colors duration-200"
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: C.indigo,
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = C.indigoDark)}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = C.indigo)}
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-
-                {/* Submit Button */}
-                <motion.button
-                  type="submit"
-                  disabled={isLoading}
-                  whileHover={!isLoading ? { backgroundColor: C.indigoDark, y: -1 } : {}}
-                  whileTap={!isLoading ? { scale: 0.98 } : {}}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm mt-1 transition-colors duration-200"
-                  style={{
-                    backgroundColor: isLoading ? `${C.indigo}80` : C.indigo,
-                    color: C.white,
-                    border: 'none',
-                    cursor: isLoading ? 'not-allowed' : 'pointer',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  {isLoading ? (
-                    <>
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}
-                      >
-                        <Loader2 size={16} />
-                      </motion.div>
-                      Signing in...
-                    </>
-                  ) : (
-                    <>
-                      Sign in <ArrowRight size={15} />
-                    </>
-                  )}
-                </motion.button>
-              </form>
-
-              {/* ── Divider ── */}
-              <div className="flex items-center gap-3 my-6">
-                <div className="flex-1 h-px" style={{ backgroundColor: C.border }} />
-                <span className="text-xs" style={{ color: C.faint }}>
-                  New to Reconix?
-                </span>
-                <div className="flex-1 h-px" style={{ backgroundColor: C.border }} />
-              </div>
-
-              {/* ── Switch to Signup ── */}
-              <motion.button
-                type="button"
-                onClick={onSwitchToSignup}
-                disabled={isLoading}
-                whileHover={{ backgroundColor: C.inputBg }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full py-3 rounded-xl font-semibold text-sm transition-colors duration-200"
-                style={{
-                  backgroundColor: 'transparent',
-                  color: C.dark,
-                  border: `1.5px solid ${C.border}`,
-                  cursor: isLoading ? 'not-allowed' : 'pointer',
-                  fontFamily: "'Plus Jakarta Sans', sans-serif",
-                }}
-              >
-                Create an account
-              </motion.button>
+                      Create an account
+                    </motion.button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.div>
           </motion.div>
         </>
